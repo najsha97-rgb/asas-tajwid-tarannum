@@ -239,6 +239,7 @@
       const el = document.getElementById('pillar-' + pillar);
       scrollToSectionElement(el);
     }
+    if (typeof syncMobileNavDrawerState === 'function') syncMobileNavDrawerState();
   };
 
   window.switchTajwidTab = function (tab, shouldScroll = true) {
@@ -257,6 +258,7 @@
     if (shouldScroll) {
       scrollToSectionElement(document.getElementById('sec-' + tab));
     }
+    if (typeof syncMobileNavDrawerState === 'function') syncMobileNavDrawerState();
   };
 
   window.switchTuhfahTab = function (tab, shouldScroll = true) {
@@ -271,6 +273,7 @@
     if (shouldScroll) {
       scrollToSectionElement(document.getElementById('tuhfah-tab-' + tab));
     }
+    if (typeof syncMobileNavDrawerState === 'function') syncMobileNavDrawerState();
   };
 
   function updateFatihahWrapperVisibility() {
@@ -301,6 +304,7 @@
     if (shouldScroll) {
       scrollToSectionElement(document.getElementById('maqam-tab-' + tab));
     }
+    if (typeof syncMobileNavDrawerState === 'function') syncMobileNavDrawerState();
   };
 
   // ===== UNIFIED AUDIO ARBITRATION =====
@@ -2501,7 +2505,99 @@
       e.preventDefault();
     });
 
+    const drawerMq = window.matchMedia('(max-width: 1024px)');
+  function syncMobileNavDrawerState() {
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      const p = btn.dataset.dpillar;
+      const t = btn.dataset.dtab;
+      const activeTabForPillar = p === 'tajwid' ? activeTajwidTab : (p === 'tuhfah' ? activeTuhfahTab : activeMaqamTab);
+      const isOn = p === activePillar && t === activeTabForPillar;
+      btn.classList.toggle('active', isOn);
+      if (isOn) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+  function setOutsideDrawerInert(isInert) {
+    ['header.topbar', 'nav.pillar-bar', '#voiceStrip', '#pillar-tajwid', '#pillar-tuhfah', '#pillar-maqam', '.bottom-home-bar', 'footer.app-footer'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.inert = isInert;
+    });
+  }
+  function openMobileNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    const closeBtn = document.getElementById('closeDrawerBtn');
+    if (!dr || !bd) return;
+    syncMobileNavDrawerState();
+    dr.inert = false;
+    dr.classList.add('open');
+    dr.setAttribute('role', 'dialog');
+    dr.setAttribute('aria-modal', 'true');
+    bd.classList.remove('hidden');
+    setOutsideDrawerInert(true);
+    document.body.classList.add('drawer-open');
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'true');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeMobileNavDrawer(restoreFocus = true) {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    if (!dr || !bd) return;
+    const wasOpen = dr.classList.contains('open');
+    dr.classList.remove('open');
+    dr.removeAttribute('aria-modal');
+    bd.classList.add('hidden');
+    setOutsideDrawerInert(false);
+    document.body.classList.remove('drawer-open');
+    if (drawerMq.matches) dr.inert = true;
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen && restoreFocus && hdrBtn && drawerMq.matches) hdrBtn.focus();
+  }
+  function setupMobileNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    if (dr && drawerMq.matches) dr.inert = true;
+    document.getElementById('headerMenuBtn')?.addEventListener('click', () => {
+      if (dr?.classList.contains('open')) closeMobileNavDrawer(true);
+      else openMobileNavDrawer();
+    });
+    document.getElementById('closeDrawerBtn')?.addEventListener('click', () => closeMobileNavDrawer(true));
+    document.getElementById('drawerBackdrop')?.addEventListener('click', () => closeMobileNavDrawer(true));
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.dpillar;
+        const t = btn.dataset.dtab;
+        closeMobileNavDrawer(false);
+        if (p) switchPillar(p, false);
+        if (p === 'tajwid' && t) switchTajwidTab(t, true);
+        else if (p === 'tuhfah' && t) switchTuhfahTab(t, true);
+        else if (p === 'maqam' && t) switchMaqamTab(t, true);
+      });
+    });
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dr?.classList.contains('open')) closeMobileNavDrawer(true);
+    });
+    if (dr) {
+      let sx = 0, sy = 0, tr = false;
+      dr.addEventListener('touchstart', e => {
+        if (!drawerMq.matches || !dr.classList.contains('open') || e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; tr = true;
+      }, { passive: true });
+      dr.addEventListener('touchend', e => {
+        if (!tr || e.changedTouches.length !== 1) return;
+        tr = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.4) closeMobileNavDrawer(true);
+      }, { passive: true });
+    }
+    const syncInert = () => { if (dr) dr.inert = drawerMq.matches && !dr.classList.contains('open'); };
+    if (drawerMq.addEventListener) drawerMq.addEventListener('change', syncInert);
+    syncMobileNavDrawerState();
+  }
+
+  document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = String(e.key || '').toLowerCase();
       if (['c', 'x', 'a', 's', 'u'].includes(key)) {
@@ -2522,7 +2618,99 @@
     loadFatihahTimings();
 
     // Keyboard shortcut: SPACE marks next bait when Tap-Sync studio is open
+    const drawerMq = window.matchMedia('(max-width: 1024px)');
+  function syncMobileNavDrawerState() {
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      const p = btn.dataset.dpillar;
+      const t = btn.dataset.dtab;
+      const activeTabForPillar = p === 'tajwid' ? activeTajwidTab : (p === 'tuhfah' ? activeTuhfahTab : activeMaqamTab);
+      const isOn = p === activePillar && t === activeTabForPillar;
+      btn.classList.toggle('active', isOn);
+      if (isOn) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+  function setOutsideDrawerInert(isInert) {
+    ['header.topbar', 'nav.pillar-bar', '#voiceStrip', '#pillar-tajwid', '#pillar-tuhfah', '#pillar-maqam', '.bottom-home-bar', 'footer.app-footer'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.inert = isInert;
+    });
+  }
+  function openMobileNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    const closeBtn = document.getElementById('closeDrawerBtn');
+    if (!dr || !bd) return;
+    syncMobileNavDrawerState();
+    dr.inert = false;
+    dr.classList.add('open');
+    dr.setAttribute('role', 'dialog');
+    dr.setAttribute('aria-modal', 'true');
+    bd.classList.remove('hidden');
+    setOutsideDrawerInert(true);
+    document.body.classList.add('drawer-open');
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'true');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeMobileNavDrawer(restoreFocus = true) {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    if (!dr || !bd) return;
+    const wasOpen = dr.classList.contains('open');
+    dr.classList.remove('open');
+    dr.removeAttribute('aria-modal');
+    bd.classList.add('hidden');
+    setOutsideDrawerInert(false);
+    document.body.classList.remove('drawer-open');
+    if (drawerMq.matches) dr.inert = true;
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen && restoreFocus && hdrBtn && drawerMq.matches) hdrBtn.focus();
+  }
+  function setupMobileNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    if (dr && drawerMq.matches) dr.inert = true;
+    document.getElementById('headerMenuBtn')?.addEventListener('click', () => {
+      if (dr?.classList.contains('open')) closeMobileNavDrawer(true);
+      else openMobileNavDrawer();
+    });
+    document.getElementById('closeDrawerBtn')?.addEventListener('click', () => closeMobileNavDrawer(true));
+    document.getElementById('drawerBackdrop')?.addEventListener('click', () => closeMobileNavDrawer(true));
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.dpillar;
+        const t = btn.dataset.dtab;
+        closeMobileNavDrawer(false);
+        if (p) switchPillar(p, false);
+        if (p === 'tajwid' && t) switchTajwidTab(t, true);
+        else if (p === 'tuhfah' && t) switchTuhfahTab(t, true);
+        else if (p === 'maqam' && t) switchMaqamTab(t, true);
+      });
+    });
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dr?.classList.contains('open')) closeMobileNavDrawer(true);
+    });
+    if (dr) {
+      let sx = 0, sy = 0, tr = false;
+      dr.addEventListener('touchstart', e => {
+        if (!drawerMq.matches || !dr.classList.contains('open') || e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; tr = true;
+      }, { passive: true });
+      dr.addEventListener('touchend', e => {
+        if (!tr || e.changedTouches.length !== 1) return;
+        tr = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.4) closeMobileNavDrawer(true);
+      }, { passive: true });
+    }
+    const syncInert = () => { if (dr) dr.inert = drawerMq.matches && !dr.classList.contains('open'); };
+    if (drawerMq.addEventListener) drawerMq.addEventListener('change', syncInert);
+    syncMobileNavDrawerState();
+  }
+
+  document.addEventListener('keydown', (e) => {
       if (!tapSyncOpen || activePillar !== 'tuhfah') return;
       if (e.code !== 'Space') return;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
@@ -2578,6 +2766,7 @@
     switchTajwidTab(activeTajwidTab, false);
     switchTuhfahTab(activeTuhfahTab, false);
     switchMaqamTab(activeMaqamTab, false);
+    setupMobileNavDrawer();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -2671,6 +2860,98 @@
     const modal = document.getElementById('translitModal');
     if (modal) modal.classList.add('hidden');
   };
+
+  const drawerMq = window.matchMedia('(max-width: 1024px)');
+  function syncMobileNavDrawerState() {
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      const p = btn.dataset.dpillar;
+      const t = btn.dataset.dtab;
+      const activeTabForPillar = p === 'tajwid' ? activeTajwidTab : (p === 'tuhfah' ? activeTuhfahTab : activeMaqamTab);
+      const isOn = p === activePillar && t === activeTabForPillar;
+      btn.classList.toggle('active', isOn);
+      if (isOn) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+  function setOutsideDrawerInert(isInert) {
+    ['header.topbar', 'nav.pillar-bar', '#voiceStrip', '#pillar-tajwid', '#pillar-tuhfah', '#pillar-maqam', '.bottom-home-bar', 'footer.app-footer'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.inert = isInert;
+    });
+  }
+  function openMobileNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    const closeBtn = document.getElementById('closeDrawerBtn');
+    if (!dr || !bd) return;
+    syncMobileNavDrawerState();
+    dr.inert = false;
+    dr.classList.add('open');
+    dr.setAttribute('role', 'dialog');
+    dr.setAttribute('aria-modal', 'true');
+    bd.classList.remove('hidden');
+    setOutsideDrawerInert(true);
+    document.body.classList.add('drawer-open');
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'true');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeMobileNavDrawer(restoreFocus = true) {
+    const dr = document.getElementById('mobileNavDrawer');
+    const bd = document.getElementById('drawerBackdrop');
+    const hdrBtn = document.getElementById('headerMenuBtn');
+    if (!dr || !bd) return;
+    const wasOpen = dr.classList.contains('open');
+    dr.classList.remove('open');
+    dr.removeAttribute('aria-modal');
+    bd.classList.add('hidden');
+    setOutsideDrawerInert(false);
+    document.body.classList.remove('drawer-open');
+    if (drawerMq.matches) dr.inert = true;
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen && restoreFocus && hdrBtn && drawerMq.matches) hdrBtn.focus();
+  }
+  function setupMobileNavDrawer() {
+    const dr = document.getElementById('mobileNavDrawer');
+    if (dr && drawerMq.matches) dr.inert = true;
+    document.getElementById('headerMenuBtn')?.addEventListener('click', () => {
+      if (dr?.classList.contains('open')) closeMobileNavDrawer(true);
+      else openMobileNavDrawer();
+    });
+    document.getElementById('closeDrawerBtn')?.addEventListener('click', () => closeMobileNavDrawer(true));
+    document.getElementById('drawerBackdrop')?.addEventListener('click', () => closeMobileNavDrawer(true));
+    document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.dpillar;
+        const t = btn.dataset.dtab;
+        closeMobileNavDrawer(false);
+        if (p) switchPillar(p, false);
+        if (p === 'tajwid' && t) switchTajwidTab(t, true);
+        else if (p === 'tuhfah' && t) switchTuhfahTab(t, true);
+        else if (p === 'maqam' && t) switchMaqamTab(t, true);
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dr?.classList.contains('open')) closeMobileNavDrawer(true);
+    });
+    if (dr) {
+      let sx = 0, sy = 0, tr = false;
+      dr.addEventListener('touchstart', e => {
+        if (!drawerMq.matches || !dr.classList.contains('open') || e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; tr = true;
+      }, { passive: true });
+      dr.addEventListener('touchend', e => {
+        if (!tr || e.changedTouches.length !== 1) return;
+        tr = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.4) closeMobileNavDrawer(true);
+      }, { passive: true });
+    }
+    const syncInert = () => { if (dr) dr.inert = drawerMq.matches && !dr.classList.contains('open'); };
+    if (drawerMq.addEventListener) drawerMq.addEventListener('change', syncInert);
+    syncMobileNavDrawerState();
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') window.closeTranslitModal();

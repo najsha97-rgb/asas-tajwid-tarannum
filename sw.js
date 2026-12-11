@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alquran-3in1-pwa-v35-translit';
+const CACHE_NAME = 'alquran-3in1-pwa-v36-drawer';
 const AUDIO_CACHE = 'alquran-3in1-audio-v2';
 
 const APP_SHELL = [
@@ -7,11 +7,11 @@ const APP_SHELL = [
   './manifest.json',
   './images/hero-bg.jpg',
   './images/hero-bg-dark.jpg',
-  './css/style.css?v=35_translit',
+  './css/style.css?v=36_drawer',
   './js/data-tajwid.js?v=34_quiz5jenis',
   './js/data-tuhfah.js',
   './js/data-maqam.js',
-  './js/app.js?v=35_translit',
+  './js/app.js?v=36_drawer',
   './icons/logo-mushaf.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

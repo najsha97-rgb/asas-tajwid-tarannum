@@ -27,18 +27,23 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Almarai:wght@400;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=35_translit" />
+  <link rel="stylesheet" href="css/style.css?v=36_drawer" />
 </head>
 
 <body>
   <!-- STICKY TOPBAR -->
   <header class="topbar">
-    <div class="brand" id="brandHomeBtn" onclick="goHomeFrontpage()" title="Kembali ke Paparan Utama (Home)">
-      <img src="icons/logo-mushaf.svg" alt="Logo Mushaf Akademi Al-Qur’an 3-dalam-1" />
-      <div>
-        <div class="brand-title">Akademi Al-Qur’an 3-dalam-1 <span class="brand-ar">تَجْوِيدٌ وَتُحْفَةٌ
-            وَمَقَامَاتٌ</span></div>
-        <div class="brand-sub">Tajwid Pra-Musyafahah • Matan Tuḥfatul-Aṭfāl (61 Bait) • Studio 7 Maqam Tilawah</div>
+    <div class="topbar-start">
+      <button type="button" id="headerMenuBtn" class="header-menu-btn mobile-only" aria-label="Buka Menu Modul &amp; Navigasi" title="Buka Menu Modul &amp; Maqam" aria-expanded="false" aria-controls="mobileNavDrawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand" id="brandHomeBtn" onclick="goHomeFrontpage()" title="Kembali ke Paparan Utama (Home)">
+        <img src="icons/logo-mushaf.svg" alt="Logo Mushaf Akademi Al-Qur’an 3-dalam-1" />
+        <div>
+          <div class="brand-title">Akademi Al-Qur’an 3-dalam-1 <span class="brand-ar">تَجْوِيدٌ وَتُحْفَةٌ
+              وَمَقَامَاتٌ</span></div>
+          <div class="brand-sub">Tajwid Pra-Musyafahah • Matan Tuḥfatul-Aṭfāl (61 Bait) • Studio 7 Maqam Tilawah</div>
+        </div>
       </div>
     </div>
     <div class="controls">
@@ -1128,10 +1133,46 @@
     <span id="toastMsg">Kandungan dilindungi. Sila baca secara terus dalam aplikasi 📖</span>
   </div>
 
+  <aside id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="Menu Modul Akademi Al-Qur’an">
+    <div class="drawer-title-bar">
+      <div class="drawer-brand-mini">
+        <img src="icons/logo-mushaf.svg" alt="" class="drawer-brand-logo" width="30" height="30" />
+        <div>
+          <div class="drawer-title-main">Menu Modul 3-dalam-1</div>
+          <div class="drawer-title-sub">Tajwid · Tuḥfah · 7 Maqam</div>
+        </div>
+      </div>
+      <button type="button" id="closeDrawerBtn" class="btn drawer-close-btn" aria-label="Tutup Menu">✕</button>
+    </div>
+    <div class="drawer-section-label">1. Tajwid Pra-Musyafahah</div>
+    <nav class="drawer-nav-list" aria-label="Pautan Tajwid">
+      <button type="button" class="drawer-nav-btn active" data-dpillar="tajwid" data-dtab="asas">📗 Modul 1: Tajwid Asas (6 Tajuk)</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="tajwid" data-dtab="lanjutan">📘 Modul 2: Tajwid Lanjutan (5 Tajuk)</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="tajwid" data-dtab="infografik">🖼️ Infografik &amp; Audio Interaktif</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="tajwid" data-dtab="huruf">🔤 29 Huruf &amp; Ujian Makhraj</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="tajwid" data-dtab="kuiz">📝 Kuiz Semakan (45)</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="tajwid" data-dtab="qul">📖 al-Fātiḥah &amp; Tiga Qul (al-Ḥuṣarī)</button>
+    </nav>
+    <div class="drawer-section-label">2. Matan Tuḥfatul-Aṭfāl (61 Bait)</div>
+    <nav class="drawer-nav-list" aria-label="Pautan Tuhfatul Atfal">
+      <button type="button" class="drawer-nav-btn" data-dpillar="tuhfah" data-dtab="infografik">🗺️ Peta &amp; Infografik 10 Bab</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="tuhfah" data-dtab="matan">📜 Teks Penuh 61 Bait</button>
+    </nav>
+    <div class="drawer-section-label">3. Studio 7 Maqam Tilawah</div>
+    <nav class="drawer-nav-list" aria-label="Pautan 7 Maqam">
+      <button type="button" class="drawer-nav-btn" data-dpillar="maqam" data-dtab="studio">🎧 7 Maqam &amp; Studio Audio</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="maqam" data-dtab="fatihah">📖 Al-Fātiḥah 7 Maqam</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="maqam" data-dtab="scale">🎹 Papan Nada &amp; Suku Nada</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="maqam" data-dtab="quiz">🎯 Ujian Telinga Maqam</button>
+      <button type="button" class="drawer-nav-btn" data-dpillar="maqam" data-dtab="matrix">📋 Jadual Rujukan Maqam</button>
+    </nav>
+  </aside>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
   <script src="js/data-tajwid.js?v=34_quiz5jenis"></script>
   <script src="js/data-tuhfah.js"></script>
   <script src="js/data-maqam.js"></script>
-  <script src="js/app.js?v=35_translit"></script>
+  <script src="js/app.js?v=36_drawer"></script>
   <script defer src="./js/baqarah-player.js?v=1"></script>
 </body>
 
